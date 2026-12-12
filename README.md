@@ -159,5 +159,3 @@ is bridged, and that frame count, audio and timecode are kept.
 - Model: [LiquidAI/d1-2B](https://huggingface.co/LiquidAI/d1-2B), under the LFM Open License v1.0 (free commercial
   use under USD 10M annual revenue; see the model page). The weights are not part of this repository; the install
   script downloads them from Hugging Face.
-- Method: inspired by Liquid AI's cookbook example
-  [video-blur](https://github.com/Liquid4All/cookbook/tree/main/examples/video-blur). No code was copied.
