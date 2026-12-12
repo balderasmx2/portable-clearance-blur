@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.venv/
+demo/
+*_fixed/
+*_synced/
+.pytest_cache/
+*_clearance/
+.browsers/
+models/
+.hf/
+demo/
+.python/
+.tools/
+.venv.old-*/

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "offline-clearance-blur"
+version = "0.1.0"
+description = "Describe who or what lacks clearance, and blur it in a clip fully offline on a Dell GB10 with the open-weight d1-2B model and Perplexity Portable Computer."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9,<5",  # 5.x dropped the Haar face cascade used as fallback
+  "pillow>=10",
+]
+
+[project.optional-dependencies]
+d1 = ["torch>=2.5", "torchvision", "transformers>=5.19,<5.25", "huggingface_hub"]
+test = ["pytest>=8"]
+
+[project.scripts]
+clearance-blur = "clearance_blur.cli:main"
+
+[tool.setuptools]
+packages = ["clearance_blur"]
+
+[tool.setuptools.package-data]
+clearance_blur = ["ui.html"]

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Portable Clearance Blur</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1114;--panel:#181b20;--panel2:#1f232a;--line:#2b3039;--txt:#e7e9ec;--dim:#8c94a1;--accent:#4fb3ff;--ok:#43c59e;--warn:#ffc24a;--bad:#ff6b5e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0;font-weight:650}.badge{font-size:12px;color:var(--ok);border:1px solid #2f5d4f;border-radius:20px;padding:2px 10px}
+main{max-width:1240px;margin:0 auto;padding:18px 22px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.drop.over{border-color:var(--accent);background:#16212c}
+h3{margin:0;font-size:13px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=text],textarea{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font:13px ui-monospace,monospace}
+textarea{width:100%;min-height:54px;font:13px system-ui,sans-serif;resize:vertical}
+button,select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button.primary{background:var(--accent);border-color:var(--accent);color:#03121f;font-weight:650}
+.hint,.small{font-size:12px;color:var(--dim)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid var(--line);background:var(--panel2);border-radius:20px;padding:5px 12px;cursor:pointer;user-select:none}
+.pill.on{border-color:var(--accent);background:#14283a}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#status{color:var(--dim);font-variant-numeric:tabular-nums}
+.verdict{font-size:16px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.t{background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;overflow:hidden;display:grid}
+.t.blur{border-color:#2f5d4f}.t.cleared{border-color:#7a6320}
+.t img{width:100%;height:130px;object-fit:cover;background:#000}.t.blur img{filter:blur(7px)}
+.t .b{padding:8px 10px;display:grid;gap:4px}.t .id{font-weight:650}.tc{font:12px ui-monospace,monospace;color:var(--dim)}
+.flag{color:var(--warn);font-size:12px}.minor{display:inline-block;background:#5a1d1d;color:#ffb4ae;font-size:10px;font-weight:700;padding:1px 7px;border-radius:8px;margin-left:4px}
+.rules{font-size:11px;color:var(--dim)}.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg div{flex:1;text-align:center;padding:5px 0;font-size:12px;cursor:pointer;color:var(--dim)}
+.seg .on.blur{background:#1d3d33;color:#bff0dd}.seg .on.cleared{background:#4a3c12;color:#ffe3a1}
+.peek{font-size:11px;color:var(--dim);cursor:pointer;text-decoration:underline}
+#tl{position:relative;height:26px;background:var(--panel2);border:1px solid var(--line);border-radius:6px}
+#tl .m{position:absolute;height:6px;border-radius:3px}
+.wipe{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden;user-select:none}
+.wipe video{display:block;width:100%}.wipe #after{position:absolute;inset:0;width:100%;height:100%}
+.wipe .bar{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #000;pointer-events:none}
+.wipe .lab{position:absolute;top:10px;padding:2px 8px;background:#000a;border-radius:6px;font-size:12px}
+a{color:var(--accent)}
+dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;width:min(640px,92vw);padding:0}
+dialog::backdrop{background:#000a}#bpath{padding:10px 14px;border-bottom:1px solid var(--line);font:12px ui-monospace,monospace;color:var(--dim);word-break:break-all}
+#blist{max-height:60vh;overflow:auto}#blist div{padding:7px 14px;cursor:pointer;border-bottom:1px solid #20242b}#blist div:hover{background:var(--panel2)}
+</style></head><body>
+<header><h1>Portable Clearance Blur</h1><span class="badge">● runs on this machine · no cloud</span><span style="flex:1"></span><span class="small" id="engine"></span></header>
+<main>
+<div class="card drop" id="dropzone"><h3>Clip</h3>
+ <div class="row"><input type="text" id="clip" placeholder="/path/to/clip.mov or drop a file here"><button id="browse">Browse</button></div>
+ <span class="hint" id="h-clip">The original is never changed. Results go to a folder next to it.</span></div>
+
+<div class="card"><h3>Rules for this footage</h3>
+ <div class="pills" id="policies"></div>
+ <div class="small" id="poltext">Pick the rules that apply. Each one turns on what it needs and is quoted in the clearance report.</div>
+ <h3 style="margin-top:6px">What to hide</h3>
+ <div class="pills" id="presets"></div>
+ <div class="two">
+  <div><div class="small">Also hide (one per line, plain English)</div><textarea id="blur" placeholder="The man in the red cap&#10;Every bottle label"></textarea></div>
+  <div><div class="small">Always keep sharp (one per line)</div><textarea id="keep" placeholder="The woman in the yellow dress (our lead)"></textarea></div>
+ </div>
+ <div class="row"><button id="scan" class="primary">Scan</button>
+  <label class="small">Check <select id="every"><option value="0.2">5 frames per second</option><option value="0.1">10 per second (fast motion)</option><option value="0.5">2 per second (quick look)</option></select></label>
+  <span id="status"></span></div>
+</div>
+
+<div class="card" id="found" style="display:none">
+ <div class="verdict" id="verdict"></div>
+ <div id="tl"></div>
+ <div class="small">Every person or object found gets a track. Thumbnails are blurred here too; hover to peek. Mark anyone with a signed release as <b>Cleared</b>, then Render.</div>
+ <div class="grid" id="tracks"></div>
+ <div class="row"><input type="text" id="reviewer" placeholder="Reviewer name" style="flex:0 0 190px;font-family:system-ui">
+  <input type="text" id="note" placeholder="Reason for every cleared track, if the same (otherwise write it on each card)">
+  <label class="small">Style <select id="style"><option value="blur">Blur</option><option value="pixelate">Pixelate</option><option value="solid">Black box</option></select></label>
+  <button id="render" class="primary">Render</button></div>
+</div>
+
+<div class="card" id="done" style="display:none">
+ <div class="verdict" id="verdict2"></div>
+ <div class="wipe" id="wipe"><video id="before" muted playsinline loop></video><video id="after" muted playsinline loop></video>
+  <div class="bar" id="bar"></div><span class="lab" style="left:10px">Original</span><span class="lab" style="right:10px">Blurred</span></div>
+ <div class="row"><button id="play">Play / pause</button><input type="range" id="pos" min="0" max="1000" value="0" style="flex:1"><span class="small">Drag on the picture to wipe</span></div>
+ <div class="small" id="links"></div>
+</div>
+</main>
+
+<dialog id="browser"><div id="bpath"></div><div id="blist"></div>
+ <div style="padding:10px 14px;text-align:right"><button onclick="document.getElementById('browser').close()">Cancel</button></div></dialog>
+
+<script>
+const $=id=>document.getElementById(id);const q=new URLSearchParams(location.search);
+if(q.get('clip'))$('clip').value=q.get('clip');
+let scan=null,decisions={},tnotes={},busy=false;const chosen=new Set(['faces']);const rules=new Set();const pills={};
+$('reviewer').value=localStorage.getItem('reviewer')||'';$('reviewer').oninput=()=>localStorage.setItem('reviewer',$('reviewer').value);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const file=p=>'/file?p='+encodeURIComponent(p);
+
+fetch('/api/presets').then(r=>r.json()).then(ps=>{for(const[k,v]of Object.entries(ps)){const d=document.createElement('div');
+ d.className='pill'+(chosen.has(k)?' on':'');d.textContent=v.label;d.title=v.ask;
+ d.onclick=()=>{chosen.has(k)?chosen.delete(k):chosen.add(k);d.classList.toggle('on')};pills[k]=d;$('presets').appendChild(d)}});
+fetch('/api/policies').then(r=>r.json()).then(ps=>{for(const[k,v]of Object.entries(ps)){const d=document.createElement('div');
+ d.className='pill';d.textContent=v.label;d.title=v.text;
+ d.onclick=()=>{if(rules.has(k)){rules.delete(k);d.classList.remove('on')}else{rules.add(k);d.classList.add('on');
+   v.presets.forEach(p=>{chosen.add(p);pills[p]&&pills[p].classList.add('on')})}
+  $('poltext').textContent=[...rules].map(r=>ps[r].text).join('  ')||'Pick the rules that apply. Each one turns on what it needs and is quoted in the clearance report.'};
+ $('policies').appendChild(d)}});
+
+async function ls(path){const r=await (await fetch('/api/ls?path='+encodeURIComponent(path||''))).json();
+ $('bpath').textContent=r.path;const L=$('blist');L.innerHTML='';
+ const add=(label,fn)=>{const d=document.createElement('div');d.textContent=label;d.onclick=fn;L.appendChild(d)};
+ add('⬑  ..',()=>ls(r.parent));r.dirs.forEach(d=>add('📁  '+d,()=>ls(r.path+'/'+d)));
+ r.videos.forEach(v=>add('🎞  '+v,()=>{$('clip').value=r.path+'/'+v;$('browser').close()}))}
+$('browse').onclick=()=>{const c=$('clip').value;ls(c?c.replace(/\/[^/]*$/,''):'');$('browser').showModal()};
+const z=$('dropzone');z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');
+z.ondrop=async e=>{e.preventDefault();z.classList.remove('over');const f=e.dataTransfer.files[0];if(!f)return;
+ $('h-clip').textContent='Copying '+f.name+' into the local runs folder…';
+ const r=await (await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f})).json();
+ $('clip').value=r.path;$('h-clip').textContent='Copied locally: '+f.name};
+
+async function job(url,body,label,done){busy=true;$('scan').disabled=$('render').disabled=true;
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
+ if(!r.ok){$('status').textContent=j.error;busy=false;$('scan').disabled=$('render').disabled=false;return}
+ const poll=async()=>{const s=await (await fetch('/api/job/'+j.job)).json();
+  if(s.status==='running'){$('status').textContent=`${label}… ${s.elapsed}s`;return setTimeout(poll,700)}
+  busy=false;$('scan').disabled=$('render').disabled=false;
+  if(s.status!=='done'||!s.result.ok){$('status').textContent='Error: '+(s.error||s.result.error);return}
+  $('status').textContent=`${label} done in ${(s.finished-s.started).toFixed(1)}s`;done(s.result)};poll()}
+
+$('scan').onclick=()=>{if(busy)return;const lines=id=>$(id).value.split('\n').map(s=>s.trim()).filter(Boolean);
+ $('done').style.display='none';
+ job('/api/scan',{clip:$('clip').value.trim(),presets:[...chosen],policies:[...rules],blur:lines('blur'),keep:lines('keep'),every:$('every').value,backend:q.get('backend')||''},'Scanning',showScan)};
+
+function showScan(r){scan=r;decisions={};tnotes={};r.tracks.forEach(t=>decisions[t.id]=t.kept?'cleared':'blur');
+ $('engine').textContent=r.detector.detail;$('found').style.display='';
+ $('verdict').textContent=r.verdict+(r.notes&&r.notes.length?' '+r.notes.join(' '):'');
+ const N=Math.max(1,r.clip.frames-1),tl=$('tl');tl.innerHTML='';
+ r.tracks.forEach((t,i)=>{const m=document.createElement('div');m.className='m';m.title=`${t.id} ${t.tc_in}–${t.tc_out}`;
+  m.style.left=(t.frame_in/N*100)+'%';m.style.width=Math.max(.4,(t.frame_out-t.frame_in)/N*100)+'%';
+  m.style.top=(3+(i%3)*7)+'px';m.style.background=t.confirmed?'#4fb3ff':'#ffc24a';tl.appendChild(m)});
+ drawTracks()}
+
+function drawTracks(){const g=$('tracks');g.innerHTML='';
+ if(!scan.tracks.length){g.innerHTML='<div class="small">Nothing found. Try another preset or describe it in your own words.</div>';return}
+ scan.tracks.forEach(t=>{const d=decisions[t.id],c=document.createElement('div');c.className='t '+d;
+  c.innerHTML=`<img src="${file(t.thumb_path)}"><div class="b"><div><span class="id">${t.id}</span> · ${esc(t.what.join(', '))}${t.minor?'<span class="minor">MINOR</span>':''}</div>
+   <div class="rules">${esc((t.rules||[]).join(' · '))}</div>
+   <div class="tc">${t.tc_in} → ${t.tc_out} · ${t.seconds}s</div>
+   ${t.confirmed?'':'<div class="flag">Seen once: check it</div>'}
+   ${t.kept?'<div class="seg"><div class="on cleared">Kept sharp (your description)</div></div>':`<div class="seg"><div class="blur ${d==='blur'?'on':''}">Blur</div><div class="cleared ${d==='cleared'?'on':''}">Cleared</div></div>`}
+   ${d==='cleared'?`<input type="text" class="tn" placeholder="Reason (release #, consent, license)" value="${esc(tnotes[t.id]||'')}" style="font:12px system-ui;padding:5px 7px">`:''}</div>`;
+  const tn=c.querySelector('.tn');if(tn)tn.oninput=()=>tnotes[t.id]=tn.value;
+  const img=c.querySelector('img');img.onmouseenter=()=>img.style.filter='none';img.onmouseleave=()=>img.style.filter='';
+  c.querySelector('.seg .blur').onclick=()=>{decisions[t.id]='blur';drawTracks()};
+  c.querySelector('.seg .cleared').onclick=()=>{decisions[t.id]='cleared';drawTracks()};g.appendChild(c)})}
+
+$('render').onclick=()=>{if(busy||!scan)return;const kept=new Set(scan.tracks.filter(t=>t.kept).map(t=>t.id));
+ const cleared=Object.keys(decisions).filter(k=>decisions[k]==='cleared'&&!kept.has(k));
+ job('/api/render',{clip:scan.clip.path,tracks:scan.outputs.tracks_json,cleared,notes:tnotes,note:$('note').value.trim(),reviewer:$('reviewer').value.trim(),style:$('style').value},'Rendering',showDone)};
+
+function showDone(r){$('done').style.display='';$('verdict2').textContent=r.verdict;
+ const b=$('before'),a=$('after');b.src=file(r.outputs.preview_before);a.src=file(r.outputs.preview_after);setWipe(.5);
+ const o=r.outputs;$('links').innerHTML=`Blurred clip: <code>${esc(o.video)}</code><br>
+  <b>Clearance report:</b> ${o.report_pdf&&o.report_pdf.endsWith('.pdf')?`<a href="${file(o.report_pdf)}" target="_blank">PDF</a> · `:''}<a href="${file(o.report_html)}" target="_blank">HTML</a> · <a href="${file(o.report_csv)}">CSV</a> · folder <code>${esc(o.folder)}</code>`;
+ $('done').scrollIntoView({behavior:'smooth'})}
+
+function setWipe(x){$('after').style.clipPath=`inset(0 0 0 ${x*100}%)`;$('bar').style.left=(x*100)+'%'}
+const w=$('wipe');let drag=false;const mv=e=>{const r=w.getBoundingClientRect();setWipe(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)))};
+w.onpointerdown=e=>{drag=true;mv(e)};window.onpointerup=()=>drag=false;w.onpointermove=e=>drag&&mv(e);
+$('play').onclick=()=>{const b=$('before'),a=$('after');if(b.paused){a.currentTime=b.currentTime;b.play();a.play()}else{b.pause();a.pause()}};
+$('before').ontimeupdate=()=>{const b=$('before'),a=$('after');if(Math.abs(a.currentTime-b.currentTime)>.08)a.currentTime=b.currentTime;
+ if(b.duration)$('pos').value=b.currentTime/b.duration*1000};
+$('pos').oninput=()=>{const b=$('before');if(b.duration){b.currentTime=$('pos').value/1000*b.duration;$('after').currentTime=b.currentTime}};
+</script></body></html>

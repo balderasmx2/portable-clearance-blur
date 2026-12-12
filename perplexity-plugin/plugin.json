@@ -1,0 +1,4 @@
+{
+  "name": "clearance-blur",
+  "description": "Blurs people without a signed release, minors, faces, logos, license plates, screens or anything described in plain English in a video clip, and writes a clearance report with timecodes. Lets the user leave cleared people sharp. Runs locally on a Dell GB10 with the open-weight Liquid AI d1-2B model, no cloud."
+}
